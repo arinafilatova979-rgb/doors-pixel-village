@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>DOORS: Пиксельная Деревня</title>
+  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/mobile.css?v=4" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="hud">
+      <div class="hud-group">
+        <div class="plaque">ДВЕРЬ <span id="hud-room">001</span></div>
+        <div class="hp-wrap"><div id="hud-hp-bar"></div><span id="hud-hp-txt">100</span></div>
+        <div class="stat-pill" title="Ключи">🔑 <span id="hud-keys">0/1</span></div>
+        <div class="stat-pill" title="Фонарик [F]">🔦 <span id="hud-light">ВКЛ</span></div>
+      </div>
+      <div class="hud-group">
+        <button id="btn-touch" class="hud-btn" title="Сенсорные кнопки">📱</button>
+        <button id="btn-guide" class="hud-btn">📖 Враги</button>
+        <button id="btn-mute" class="hud-btn">🔊</button>
+        <button id="btn-restart" class="hud-btn">↻</button>
+      </div>
+    </header>
+
+    <main id="stage-wrap">
+      <canvas id="game-canvas" width="960" height="540"></canvas>
+      <div id="toast" class="hidden"></div>
+      <div id="prompt-badge" class="hidden"></div>
+
+      <section id="overlay-title" class="overlay">
+        <div class="card">
+          <div class="plaque big">DOORS • 001–005</div>
+          <h1>ПИКСЕЛЬНАЯ ДЕРЕВНЯ</h1>
+          <p class="sub">Ищи ключи, обходи логические ловушки и выживай среди сущностей DOORS и нарисованных монстров.</p>
+          <div class="controls-grid">
+            <div><b>A / D</b> или <b>◀ / ▶</b> — движение</div>
+            <div><b>W / Space / ⬆</b> — прыжок / лестница</div>
+            <div><b>S / ▼</b> — красться (тихо)</div>
+            <div><b>E</b> — шкаф / рычаг / сундук / дверь</div>
+            <div><b>F / 🔦</b> — фонарик (заморозка / свет)</div>
+            <div><b>H / 📖</b> — справочник врагов</div>
+          </div>
+          <button id="btn-play" class="primary-btn">ВОЙТИ В ДВЕРЬ 001</button>
+        </div>
+      </section>
+
+      <section id="overlay-guide" class="overlay hidden">
+        <div class="card wide">
+          <h2>📖 БЕСТИАРИЙ И ЛОГИКА ЛОВУШЕК</h2>
+          <div id="bestiary-list" class="bestiary-grid"></div>
+          <button id="btn-close-guide" class="primary-btn">ПРОДОЛЖИТЬ</button>
+        </div>
+      </section>
+
+      <section id="overlay-end" class="overlay hidden">
+        <div class="card">
+          <h2 id="end-title">ВЫ ПОГИБЛИ</h2>
+          <p id="end-reason" class="sub"></p>
+          <div class="btn-row">
+            <button id="btn-retry" class="primary-btn">ПОПРОБОВАТЬ СНОВА</button>
+            <button id="btn-menu" class="hud-btn">В МЕНЮ</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section id="touch-controls" aria-label="Сенсорное управление">
+      <div class="touch-pad">
+        <div class="touch-row">
+          <button id="tb-up" class="tbtn" type="button">▲<small>лестн.</small></button>
+        </div>
+        <div class="touch-row">
+          <button id="tb-left" class="tbtn wide" type="button">◀</button>
+          <button id="tb-crouch" class="tbtn" type="button">▼<small>тихо</small></button>
+          <button id="tb-right" class="tbtn wide" type="button">▶</button>
+        </div>
+      </div>
+      <div class="touch-pad">
+        <div class="touch-row">
+          <button id="tb-flash" class="tbtn" type="button">🔦<small>свет</small></button>
+          <button id="tb-act" class="tbtn act" type="button">E<small>действ.</small></button>
+        </div>
+        <div class="touch-row">
+          <button id="tb-jump" class="tbtn wide act" type="button">⬆<small>прыжок</small></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script defer src="js/config.js?v=4"></script>
+  <script defer src="js/assets.js?v=4"></script>
+  <script defer src="js/audio.js?v=4"></script>
+  <script defer src="js/input.js?v=4"></script>
+  <script defer src="js/touch.js?v=4"></script>
+  <script defer src="js/levels_1_2.js?v=4"></script>
+  <script defer src="js/levels_3_4.js?v=4"></script>
+  <script defer src="js/level_loader.js?v=4"></script>
+  <script defer src="js/player.js?v=4"></script>
+  <script defer src="js/traps.js?v=4"></script>
+  <script defer src="js/enemies_custom.js?v=4"></script>
+  <script defer src="js/enemies_doors.js?v=4"></script>
+  <script defer src="js/render_world.js?v=4"></script>
+  <script defer src="js/render_entities.js?v=4"></script>
+  <script defer src="js/game.js?v=4"></script>
+</body>
+</html>
