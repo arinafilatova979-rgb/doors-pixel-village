@@ -1,0 +1,152 @@
+/* Mobile responsive layout & touch controls */
+html, body {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#touch-controls {
+  display: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #16111c, #0e0b13);
+  border-top: 2px solid #4d3825;
+  gap: 10px;
+  touch-action: none;
+}
+
+body.touch-on #touch-controls { display: flex; }
+
+.touch-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  touch-action: none;
+}
+
+.touch-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  touch-action: none;
+}
+
+.tbtn {
+  width: 56px;
+  height: 52px;
+  border-radius: 10px;
+  border: 2px solid #7d5d38;
+  background: rgba(38, 29, 48, 0.9);
+  color: #f7e6c0;
+  font-size: 20px;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  touch-action: none;
+  cursor: pointer;
+  box-shadow: inset 0 2px 0 rgba(255, 224, 156, 0.18), 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.tbtn small {
+  font-size: 9px;
+  font-weight: 700;
+  color: #cfc3de;
+  margin-top: 2px;
+  letter-spacing: 0.3px;
+}
+
+.tbtn.wide { width: 64px; height: 56px; }
+
+.tbtn.act {
+  border-color: #d8ae5e;
+  background: rgba(84, 56, 26, 0.92);
+  color: #ffe8a3;
+}
+
+.tbtn.active {
+  background: #d8ae5e !important;
+  color: #170e05 !important;
+  border-color: #fff0b8 !important;
+  transform: scale(0.95);
+}
+
+.tbtn.active small { color: #2a1a08 !important; }
+
+#prompt-badge {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* Auto-enable touch controls on phones/tablets */
+@media (max-width: 900px), (pointer: coarse) {
+  body {
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: 0;
+  }
+  #game-shell {
+    width: 100vw;
+    min-height: 100dvh;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  #hud {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .hud-group { gap: 5px; }
+  .plaque { padding: 3px 7px; font-size: 12px; }
+  .hp-wrap { width: 92px; height: 20px; }
+  .stat-pill { padding: 3px 6px; font-size: 12px; }
+  .hud-btn { padding: 4px 7px; font-size: 11px; }
+  #touch-controls { display: flex; }
+  body.touch-off #touch-controls { display: none; }
+  .controls-grid { grid-template-columns: 1fr; font-size: 12px; }
+  .card { padding: 14px 16px; }
+  .card h1 { font-size: 20px; }
+  .sub { font-size: 12.5px; margin-bottom: 10px; }
+  #toast { font-size: 12px; padding: 5px 10px; top: 6px; }
+  #prompt-badge { font-size: 12px; padding: 4px 12px; bottom: 8px; }
+}
+
+/* Landscape phone optimization: overlay translucent controls on corners */
+@media (max-height: 520px) and (pointer: coarse) {
+  #game-shell {
+    height: 100dvh;
+    overflow: hidden;
+    position: relative;
+  }
+  #stage-wrap {
+    flex: 1;
+    aspect-ratio: auto;
+    height: calc(100dvh - 40px);
+  }
+  #game-canvas { object-fit: contain; }
+  #touch-controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: transparent;
+    border-top: none;
+    padding: 8px 14px;
+    pointer-events: none;
+    z-index: 15;
+  }
+  .touch-pad { pointer-events: auto; }
+  .tbtn {
+    width: 50px;
+    height: 46px;
+    opacity: 0.78;
+  }
+  .tbtn.wide { width: 56px; height: 50px; }
+}
