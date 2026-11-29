@@ -1,0 +1,158 @@
+name: Build Android APK
+
+on:
+  push:
+    paths:
+      - '.github/workflows/build-apk.yml'
+      - 'index.html'
+      - 'css/**'
+      - 'js/**'
+      - 'assets/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare Android project and offline web assets
+        run: |
+          mkdir -p build/src/com/doors/pixelvillage build/res/mipmap-xxxhdpi build/compiled build/obj build/dex build/gen build/assets/www
+          cp index.html build/assets/www/
+          cp -r css js assets build/assets/www/
+          sed -i 's/?v=[0-9]*//g' build/assets/www/index.html
+
+          python3 -c "import PIL" 2>/dev/null || pip3 install -q pillow
+          python3 - << 'PY'
+          from PIL import Image
+          im = Image.open('assets/sprites/doors_rush.png').convert('RGBA')
+          frame = im.crop((0, 0, 48, 48)).resize((192, 192), Image.NEAREST)
+          bg = Image.new('RGBA', (192, 192), (20, 17, 26, 255))
+          bg.paste(frame, (0, 0), frame)
+          bg.save('build/res/mipmap-xxxhdpi/ic_launcher.png')
+          PY
+
+          ANDROID_SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          PLAT=$(ls -d "$ANDROID_SDK/platforms/android-"* | sort -V | tail -n 1)
+          API=$(basename "$PLAT" | sed 's/android-//')
+
+          cat > build/AndroidManifest.xml << EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.doors.pixelvillage"
+              android:versionCode="1"
+              android:versionName="1.0">
+              <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="${API}" />
+              <application
+                  android:label="DOORS Pixel"
+                  android:icon="@mipmap/ic_launcher"
+                  android:hardwareAccelerated="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize"
+                      android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > build/src/com/doors/pixelvillage/MainActivity.java << 'EOF'
+          package com.doors.pixelvillage;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+            private WebView wv;
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              wv = new WebView(this);
+              WebSettings s = wv.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setAllowFileAccess(true);
+              s.setAllowFileAccessFromFileURLs(true);
+              s.setAllowUniversalAccessFromFileURLs(true);
+              s.setMediaPlaybackRequiresUserGesture(false);
+              wv.setWebViewClient(new WebViewClient());
+              wv.loadUrl("file:///android_asset/www/index.html");
+              setContentView(wv);
+              hideBars();
+            }
+            @Override
+            public void onWindowFocusChanged(boolean hasFocus) {
+              super.onWindowFocusChanged(hasFocus);
+              if (hasFocus) hideBars();
+            }
+            private void hideBars() {
+              getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+              );
+            }
+          }
+          EOF
+
+      - name: Compile, package, align and sign APK
+        run: |
+          ANDROID_SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT=$(ls -d "$ANDROID_SDK/build-tools/"* | sort -V | tail -n 1)
+          PLAT=$(ls -d "$ANDROID_SDK/platforms/android-"* | sort -V | tail -n 1)
+          echo "Using $BT and $PLAT"
+
+          "$BT/aapt2" compile build/res/mipmap-xxxhdpi/ic_launcher.png -o build/compiled/
+          "$BT/aapt2" link -I "$PLAT/android.jar" \
+            --manifest build/AndroidManifest.xml \
+            -A build/assets --java build/gen \
+            -o build/unaligned.apk build/compiled/*.flat
+
+          javac -source 1.8 -target 1.8 -classpath "$PLAT/android.jar" \
+            -d build/obj build/src/com/doors/pixelvillage/MainActivity.java
+
+          "$BT/d8" --min-api 24 --lib "$PLAT/android.jar" \
+            --output build/dex build/obj/com/doors/pixelvillage/*.class
+
+          (cd build/dex && zip -u ../unaligned.apk classes.dex)
+          "$BT/zipalign" -f -p 4 build/unaligned.apk build/aligned.apk
+
+          keytool -genkeypair -v -keystore build/debug.keystore \
+            -storepass android -keypass android -alias doors \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=DOORS Pixel Village,O=DoorsGame,C=RU"
+
+          "$BT/apksigner" sign --ks build/debug.keystore \
+            --ks-pass pass:android --key-pass pass:android \
+            --ks-key-alias doors --out doors-pixel-village.apk build/aligned.apk
+
+          "$BT/apksigner" verify doors-pixel-village.apk
+          ls -lh doors-pixel-village.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: doors-pixel-village-apk
+          path: doors-pixel-village.apk
+
+      - name: Publish APK to GitHub Release v1.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete v1.0 --yes --cleanup-tag 2>/dev/null || true
+          gh release create v1.0 doors-pixel-village.apk \
+            --title "DOORS: Пиксельная Деревня v1.0 (Android APK)" \
+            --notes "Офлайн Android APK игры DOORS: Пиксельная Деревня с сенсорным управлением и всеми спрайтами."
